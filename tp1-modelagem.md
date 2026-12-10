@@ -1,8 +1,44 @@
-### Modelagem do Banco de Dados - TP1
+# Modelagem do Banco de Dados - TP1
 
 ## 1. Especificação dos Requisitos e Modelo Conceitual
 
-<!-- Descreva aqui o contexto do problema, a questão de pesquisa escolhida e os requisitos de dados levantados. Liste as operações e consultas que o sistema precisa suportar, do ponto de vista do usuário. -->
+### Tema escolhido
+
+Organização - Empréstimo de Recursos.
+
+### Contexto
+
+Bibliotecas, laboratórios e centros comunitários disponibilizam equipamentos e materiais para empréstimo. Apesar disso, o controle desses recursos costuma ser feito por planilhas ou registros manuais, o que dificulta acompanhar a disponibilidade dos itens, os prazos de devolução e o estado de conservação de cada exemplar.
+
+### Questão de pesquisa
+
+Como um sistema poderia melhorar o gerenciamento do empréstimo de recursos compartilhados?
+
+### Requisitos de informação
+
+O banco de dados precisa armazenar os dados cadastrais dos usuários que solicitam empréstimos e dos funcionários responsáveis por registrar as operações. Também precisa armazenar os itens disponíveis para empréstimo, organizados por categoria, e os exemplares físicos de cada item, com seu estado de conservação, sua disponibilidade e o local onde estão guardados.
+
+Para cada empréstimo realizado, o banco precisa registrar qual usuário retirou qual exemplar, qual funcionário autorizou a operação, a data de retirada, o prazo combinado para devolução e a data em que a devolução efetivamente ocorreu. Quando um empréstimo é devolvido com atraso, o banco também precisa registrar a multa correspondente.
+
+Quando um item desejado não está disponível, o banco precisa armazenar a reserva feita pelo usuário, de modo que seja possível saber quem está aguardando aquele item.
+
+Por fim, o banco precisa suportar consultas sobre a disponibilidade atual de um item, o histórico de empréstimos de um usuário e os itens com maior incidência de atrasos na devolução.
+
+### Entidades previstas (visão preliminar)
+
+A lista abaixo mantém as nove entidades levantadas inicialmente, com a descrição de cada uma ajustada para refletir seu papel no modelo.
+
+- Usuário: pessoa que solicita empréstimos e reservas de itens.
+- Funcionário: pessoa responsável por registrar as operações de empréstimo.
+- Categoria: agrupamento de itens por tipo, como livros, equipamentos eletrônicos ou instrumentos. O grupo ainda precisa decidir se um item pode pertencer a mais de uma categoria.
+- Item: recurso que pode ser emprestado, descrito de forma genérica, como um título de livro ou um modelo de equipamento.
+- Exemplar: unidade física individual de um item. É uma entidade fraca, pois não tem existência nem significado independente de um Item: sua identificação depende da combinação da chave do Item ao qual pertence com um número de exemplar, que funciona como chave parcial dentro daquele item.
+- Local: espaço físico onde os exemplares ficam armazenados, como uma sala de uma biblioteca ou um laboratório.
+- Empréstimo: registro de que um usuário retirou um exemplar específico, com a data de retirada, o prazo de devolução e a data de devolução efetiva.
+- Reserva: registro de que um usuário deseja um item que está indisponível no momento.
+- Multa: penalidade associada a um empréstimo devolvido com atraso.
+
+Os relacionamentos Usuário-Exemplar, por meio de Empréstimo, e Usuário-Item, por meio de Reserva, atendem ao requisito de pelo menos dois relacionamentos N:M. Essa cardinalidade decorre do histórico de uso: ao longo do tempo, um mesmo usuário pode realizar vários empréstimos de exemplares diferentes, e um mesmo exemplar pode ser emprestado a usuários diferentes em momentos diferentes. O mesmo raciocínio vale para as reservas, já que um usuário pode reservar itens diferentes ao longo do tempo, e um mesmo item pode receber reservas de usuários diferentes. As cardinalidades exatas e as restrições de participação de cada entidade nesses relacionamentos ainda serão detalhadas na etapa do MER.
 
 ## 2. MER (Modelo Entidade-Relacionamento)
 
