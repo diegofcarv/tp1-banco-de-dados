@@ -44,11 +44,21 @@ Os relacionamentos Usuário-Exemplar, por meio de Empréstimo, e Usuário-Item, 
 
 ### 2.1 Entidades e Atributos
 
-<!-- Para cada entidade, liste nome, atributos e indique a chave primária. Sugestão de formato: -->
-
 | Entidade | Atributos | Chave Primária |
 |---|---|---|
-| | | |
+| Usuário | id_usuario, nome, email, telefone, data_cadastro | id_usuario |
+| Funcionário | id_funcionario, nome, cargo | id_funcionario |
+| Categoria | id_categoria, nome_categoria | id_categoria |
+| Item | id_item, nome_item, descricao | id_item |
+| Exemplar | numero_exemplar, estado_conservacao, disponivel | id_item + numero_exemplar |
+| Local | id_local, nome_local, tipo_local | id_local |
+| Empréstimo | id_emprestimo, data_retirada, data_prevista_devolucao, data_devolucao_efetiva | id_emprestimo |
+| Reserva | id_reserva, data_reserva | id_reserva |
+| Multa | id_multa, valor, status_pagamento, data_pagamento | id_multa |
+
+Exemplar é uma entidade fraca. Ela não tem um atributo próprio capaz de identificá-la sozinha, já que o número de exemplar só é único dentro de um mesmo item, e não no conjunto de todos os exemplares do acervo. Por isso, sua chave primária é composta pela chave do Item ao qual pertence (entidade forte, identificadora) mais o número de exemplar (chave parcial).
+
+Empréstimo e Reserva recebem uma chave primária própria, do tipo substituto, em vez de uma chave composta pelos atributos das entidades que participam de cada operação. Essa escolha segue a mesma lógica das chaves substitutas vistas para entidades fortes: evita uma chave longa e instável, e permite que cada empréstimo ou cada reserva seja referenciado individualmente por outras partes do modelo, como será visto nos relacionamentos abaixo. Ainda assim, cada uma mantém uma chave candidata natural: em Empréstimo, a combinação de usuário, exemplar e data de retirada; em Reserva, a combinação de usuário, item e data de reserva.
 
 ### 2.2 Relacionamentos
 
