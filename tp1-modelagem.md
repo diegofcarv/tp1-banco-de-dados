@@ -62,14 +62,35 @@ Empréstimo e Reserva recebem uma chave primária própria, do tipo substituto, 
 
 ### 2.2 Relacionamentos
 
-<!-- Para cada relacionamento, indique as entidades envolvidas, a cardinalidade (1:1, 1:N ou N:M), a restrição de participação (total ou parcial) e eventuais atributos do relacionamento. -->
-
 | Relacionamento | Entidades Envolvidas | Cardinalidade | Participação | Atributos |
 |---|---|---|---|---|
+| Pertence | Item, Categoria | N:1 (Item:Categoria) | Item total, Categoria parcial | - |
+| Possui | Item, Exemplar | 1:N (Item:Exemplar) | Exemplar total, Item parcial | - |
+| Fica em | Exemplar, Local | N:1 (Exemplar:Local) | Exemplar total, Local parcial | - |
+| Realiza | Usuário, Empréstimo | 1:N (Usuário:Empréstimo) | Empréstimo total, Usuário parcial | - |
+| Refere-se a | Exemplar, Empréstimo | 1:N (Exemplar:Empréstimo) | Empréstimo total, Exemplar parcial | - |
+| Registra | Funcionário, Empréstimo | 1:N (Funcionário:Empréstimo) | Empréstimo total, Funcionário parcial | - |
+| Faz | Usuário, Reserva | 1:N (Usuário:Reserva) | Reserva total, Usuário parcial | - |
+| É objeto de | Item, Reserva | 1:N (Item:Reserva) | Reserva total, Item parcial | - |
+| Gera | Empréstimo, Multa | 1:1 | Multa total, Empréstimo parcial | - |
+
+Os relacionamentos Realiza e Refere-se a, juntos, implementam a associação N:M entre Usuário e Exemplar: ao longo do tempo, um mesmo usuário participa de vários empréstimos, cada um ligado a um exemplar diferente, e um mesmo exemplar participa de vários empréstimos, cada um ligado a um usuário diferente. O mesmo vale para Faz e É objeto de, que juntos implementam a associação N:M entre Usuário e Item por meio de Reserva. Essa forma de representar um relacionamento N:M através de uma entidade própria, em vez de um único losango ligando as duas entidades, segue a mesma técnica usada na Etapa 5 do mapeamento de ER para relacional, só que aplicada já na etapa conceitual. A vantagem, neste caso, é permitir que Empréstimo seja referenciado individualmente pelo Funcionário responsável e pela Multa, o que não seria possível se o relacionamento fosse representado apenas como um losango entre Usuário e Exemplar.
 
 ### 2.3 Regras de Negócio
 
-<!-- Liste as regras do minimundo que justificam as cardinalidades, restrições e a entidade fraca ou hierarquia escolhida. -->
+As regras abaixo reúnem o que orienta as decisões de modelagem apresentadas nesta seção, incluindo a identificação das entidades, as cardinalidades e as restrições de participação definidas para cada relacionamento. Em alguns pontos, uma definição exata ainda depende de uma escolha do grupo, sinalizada como tal.
+
+Um Item representa um recurso de forma genérica, como um título de livro ou um modelo de equipamento, enquanto um Exemplar representa uma unidade física específica daquele item. Essa separação existe porque um mesmo item costuma ter mais de um exemplar, e a disponibilidade e o estado de conservação são controlados por exemplar, não por item: um item pode ter, ao mesmo tempo, um exemplar emprestado e outro disponível. Um exemplar sempre pertence a exatamente um item, mas um item pode ainda não ter exemplares cadastrados, por isso a participação de Item no relacionamento Possui é parcial, enquanto a de Exemplar é total.
+
+Um item pertence a exatamente uma categoria. O grupo optou por essa cardinalidade mais simples, 1:N entre Categoria e Item, em vez de permitir várias categorias por item, por não haver, no contexto descrito, uma necessidade clara de classificação múltipla. Essa decisão pode ser revista caso o grupo identifique um caso de uso que exija categorias múltiplas.
+
+Um exemplar está sempre armazenado em um único local, o que permite saber onde fisicamente cada unidade se encontra, mas um local pode estar vazio em determinado momento, o que torna a participação de Exemplar total e a de Local parcial nesse relacionamento.
+
+O histórico de empréstimos é preservado mesmo após a devolução, de forma que seja possível reconstruir, mais tarde, quando um exemplar foi emprestado e para qual usuário. Todo empréstimo está ligado a exatamente um usuário, a exatamente um exemplar e a exatamente um funcionário responsável pelo registro da retirada, por isso a participação de Empréstimo é total nos relacionamentos Realiza, Refere-se a e Registra, enquanto a participação de Usuário, Exemplar e Funcionário é parcial, já que nem todo usuário, exemplar ou funcionário está necessariamente envolvido em algum empréstimo. O grupo decidiu, por ora, que apenas a retirada exige o registro de um funcionário responsável, e que a devolução não exige esse registro separadamente, para manter o modelo mais simples. Todo empréstimo possui ainda um prazo de devolução definido no momento da retirada; o grupo ainda precisa decidir se esse prazo é fixo para todos os itens ou se varia conforme a categoria do item.
+
+A reserva é feita sobre o item de forma genérica, e não sobre um exemplar específico, já que no momento da reserva ainda não se sabe qual exemplar ficará disponível primeiro. Toda reserva está ligada a exatamente um usuário e a exatamente um item, o que torna total a participação de Reserva nos relacionamentos Faz e É objeto de. Um mesmo item pode ter mais de uma reserva simultânea, feita por usuários diferentes; nesse caso, o grupo decidiu que a ordem de atendimento seguirá a data da reserva, da mais antiga para a mais recente.
+
+Um empréstimo devolvido após o prazo combinado gera uma multa associada a ele. Nem todo empréstimo gera multa, por isso a participação de Empréstimo no relacionamento Gera é parcial, enquanto a de Multa é total, já que toda multa está necessariamente ligada a um empréstimo específico. O grupo ainda precisa decidir se o valor da multa é fixo ou calculado em função do número de dias de atraso.
 
 ## 3. DER (Diagrama Entidade-Relacionamento)
 
