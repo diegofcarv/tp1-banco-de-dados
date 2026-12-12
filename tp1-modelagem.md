@@ -62,10 +62,19 @@ Empréstimo e Reserva recebem uma chave primária própria, do tipo substituto, 
 
 ### 2.2 Relacionamentos
 
-<!-- Para cada relacionamento, indique as entidades envolvidas, a cardinalidade (1:1, 1:N ou N:M), a restrição de participação (total ou parcial) e eventuais atributos do relacionamento. -->
-
 | Relacionamento | Entidades Envolvidas | Cardinalidade | Participação | Atributos |
 |---|---|---|---|---|
+| Pertence | Item, Categoria | N:1 (Item:Categoria) | Item total, Categoria parcial | - |
+| Possui | Item, Exemplar | 1:N (Item:Exemplar) | Exemplar total, Item parcial | - |
+| Fica em | Exemplar, Local | N:1 (Exemplar:Local) | Exemplar total, Local parcial | - |
+| Realiza | Usuário, Empréstimo | 1:N (Usuário:Empréstimo) | Empréstimo total, Usuário parcial | - |
+| Refere-se a | Exemplar, Empréstimo | 1:N (Exemplar:Empréstimo) | Empréstimo total, Exemplar parcial | - |
+| Registra | Funcionário, Empréstimo | 1:N (Funcionário:Empréstimo) | Empréstimo total, Funcionário parcial | - |
+| Faz | Usuário, Reserva | 1:N (Usuário:Reserva) | Reserva total, Usuário parcial | - |
+| É objeto de | Item, Reserva | 1:N (Item:Reserva) | Reserva total, Item parcial | - |
+| Gera | Empréstimo, Multa | 1:1 | Multa total, Empréstimo parcial | - |
+
+Os relacionamentos Realiza e Refere-se a, juntos, implementam a associação N:M entre Usuário e Exemplar: ao longo do tempo, um mesmo usuário participa de vários empréstimos, cada um ligado a um exemplar diferente, e um mesmo exemplar participa de vários empréstimos, cada um ligado a um usuário diferente. O mesmo vale para Faz e É objeto de, que juntos implementam a associação N:M entre Usuário e Item por meio de Reserva. Essa forma de representar um relacionamento N:M através de uma entidade própria, em vez de um único losango ligando as duas entidades, segue a mesma técnica usada na Etapa 5 do mapeamento de ER para relacional, só que aplicada já na etapa conceitual. A vantagem, neste caso, é permitir que Empréstimo seja referenciado individualmente pelo Funcionário responsável e pela Multa, o que não seria possível se o relacionamento fosse representado apenas como um losango entre Usuário e Exemplar.
 
 ### 2.3 Regras de Negócio
 
