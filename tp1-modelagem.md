@@ -168,14 +168,99 @@ Observação sobre a entidade fraca: a notação Mermaid não possui um símbolo
 
 ## 4. Esquema Relacional
 
-<!-- Liste cada tabela resultante do mapeamento ER para relacional, com colunas, PK e FK. Sugestão de formato: -->
-
-### NOME_DA_TABELA
+### USUARIO
 
 | Coluna | Tipo | Restrição |
 |---|---|---|
+| id_usuario | INTEGER | PK |
+| nome | VARCHAR | NOT NULL |
+| email | VARCHAR | NOT NULL |
+| telefone | VARCHAR | |
+| data_cadastro | DATE | NOT NULL |
 
-<!-- Repita a estrutura acima para cada tabela. Adicione observações sobre decisões de mapeamento, como a entidade fraca ou a hierarquia de especialização. -->
+### FUNCIONARIO
+
+| Coluna | Tipo | Restrição |
+|---|---|---|
+| id_funcionario | INTEGER | PK |
+| nome | VARCHAR | NOT NULL |
+| cargo | VARCHAR | |
+
+### CATEGORIA
+
+| Coluna | Tipo | Restrição |
+|---|---|---|
+| id_categoria | INTEGER | PK |
+| nome_categoria | VARCHAR | NOT NULL |
+
+### ITEM
+
+| Coluna | Tipo | Restrição |
+|---|---|---|
+| id_item | INTEGER | PK |
+| nome_item | VARCHAR | NOT NULL |
+| descricao | VARCHAR | |
+| id_categoria | INTEGER | FK → CATEGORIA(id_categoria), NOT NULL |
+
+Observação: a FK fica em ITEM porque o relacionamento Pertence é N:1 (Item:Categoria), e a chave estrangeira de um relacionamento 1:N sempre fica do lado N (Etapa 4 do algoritmo de mapeamento). Ela é NOT NULL porque a participação de Item nesse relacionamento é total.
+
+### LOCAL
+
+| Coluna | Tipo | Restrição |
+|---|---|---|
+| id_local | INTEGER | PK |
+| nome_local | VARCHAR | NOT NULL |
+| tipo_local | VARCHAR | |
+
+### EXEMPLAR
+
+| Coluna | Tipo | Restrição |
+|---|---|---|
+| id_item | INTEGER | PK, FK → ITEM(id_item), NOT NULL |
+| numero_exemplar | INTEGER | PK |
+| estado_conservacao | VARCHAR | |
+| disponivel | BOOLEAN | Pendente de confirmação (ver observação) |
+| id_local | INTEGER | FK → LOCAL(id_local), NOT NULL |
+
+Observação: entidade fraca, mapeada pela Etapa 2 do algoritmo (Aula 06). A PK composta (id_item, numero_exemplar) segue o mesmo padrão do exemplo Dependente da aula: id_item é, ao mesmo tempo, parte da PK e FK para a entidade forte proprietária, enquanto numero_exemplar é a chave parcial. A FK para LOCAL é NOT NULL porque Exemplar tem participação total em "Fica em". A coluna `disponivel` ainda depende de decisão do grupo sobre se continua armazenada ou passa a ser derivada da existência de empréstimo em aberto, conforme discutido na seção 2.3.
+
+### EMPRESTIMO
+
+| Coluna | Tipo | Restrição |
+|---|---|---|
+| id_emprestimo | INTEGER | PK |
+| data_retirada | DATE | NOT NULL |
+| data_prevista_devolucao | DATE | NOT NULL |
+| data_devolucao_efetiva | DATE | |
+| id_usuario | INTEGER | FK → USUARIO(id_usuario), NOT NULL |
+| id_funcionario | INTEGER | FK → FUNCIONARIO(id_funcionario), NOT NULL |
+| id_item | INTEGER | FK composta → EXEMPLAR(id_item, numero_exemplar), NOT NULL |
+| numero_exemplar | INTEGER | FK composta → EXEMPLAR(id_item, numero_exemplar), NOT NULL |
+
+Observação: as três FKs são NOT NULL porque a participação de Empréstimo em Realiza, Refere-se a e Registra é total nos três relacionamentos, conforme já definido na seção 2.3. Não foi incluída nenhuma restrição UNIQUE além da PK, porque a combinação usuário + exemplar + data_retirada ainda está descrita no documento como referência auxiliar, não como chave candidata confirmada. A regra de que um exemplar não pode ter mais de um empréstimo em aberto ao mesmo tempo é uma restrição semântica (Aula 05) e precisa ser implementada por trigger ou pela aplicação, já que não é expressa diretamente por PK, FK ou UNIQUE.
+
+### RESERVA
+
+| Coluna | Tipo | Restrição |
+|---|---|---|
+| id_reserva | INTEGER | PK |
+| data_reserva | DATE | NOT NULL |
+| id_usuario | INTEGER | FK → USUARIO(id_usuario), NOT NULL |
+| id_item | INTEGER | FK → ITEM(id_item), NOT NULL |
+
+Observação: pela mesma razão do caso de Empréstimo, não foi incluída UNIQUE para usuário + item + data_reserva, já que essa combinação também está descrita como referência auxiliar. O atributo situação cogitado para Reserva na seção 2.3 ainda não foi decidido e, por isso, não entrou nesta tabela.
+
+### MULTA
+
+| Coluna | Tipo | Restrição |
+|---|---|---|
+| id_multa | INTEGER | PK |
+| valor | DECIMAL | NOT NULL |
+| status_pagamento | VARCHAR | NOT NULL |
+| data_pagamento | DATE | |
+| id_emprestimo | INTEGER | FK → EMPRESTIMO(id_emprestimo), NOT NULL, UNIQUE |
+
+Observação: relacionamento 1:1 mapeado pela Etapa 3 do algoritmo. A FK vai para o lado com participação total, que é Multa, seguindo o mesmo raciocínio do exemplo Gerência da Aula 06. O UNIQUE garante a cardinalidade 1:1, impedindo que um mesmo empréstimo gere mais de uma multa.
 
 ## 5. Normalização
 
