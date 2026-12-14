@@ -53,12 +53,12 @@ Os relacionamentos Usuário-Exemplar, por meio de Empréstimo, e Usuário-Item, 
 | Exemplar | numero_exemplar, estado_conservacao, disponivel | id_item + numero_exemplar |
 | Local | id_local, nome_local, tipo_local | id_local |
 | Empréstimo | id_emprestimo, data_retirada, data_prevista_devolucao, data_devolucao_efetiva | id_emprestimo |
-| Reserva | id_reserva, data_reserva | id_reserva |
+| Reserva | id_reserva, data_reserva, situacao | id_reserva |
 | Multa | id_multa, valor, status_pagamento, data_pagamento | id_multa |
 
 Exemplar é uma entidade fraca. Ela não tem um atributo próprio capaz de identificá-la sozinha, já que o número de exemplar só é único dentro de um mesmo item, e não no conjunto de todos os exemplares do acervo. Por isso, sua chave primária é composta pela chave do Item ao qual pertence (entidade forte, identificadora) mais o número de exemplar (chave parcial).
 
-Empréstimo e Reserva recebem uma chave primária própria, do tipo substituto, em vez de uma chave composta pelos atributos das entidades que participam de cada operação. Essa escolha evita chaves longas e instáveis e permite que cada empréstimo ou reserva seja referenciado individualmente por outras partes do modelo. As combinações de usuário, exemplar e data de retirada, para Empréstimo, e de usuário, item e data de reserva, para Reserva, podem ser consideradas referências naturais das operações, mas não são definidas como chaves candidatas, pois as regras de negócio atuais não garantem sua unicidade.
+Empréstimo e Reserva recebem uma chave primária própria, do tipo substituto, em vez de uma chave composta pelos atributos das entidades que participam de cada operação. Essa escolha evita chaves longas e instáveis e permite que cada empréstimo ou reserva seja referenciado individualmente por outras partes do modelo. As combinações de usuário, exemplar e data de retirada, para Empréstimo, e de usuário, item e data de reserva, para Reserva, foram avaliadas como possíveis chaves candidatas, mas, conforme decidido na seção 2.3, nenhuma das duas garante unicidade por si só, já que a data registra apenas o dia, não o horário da operação. Por isso, ambas continuam tratadas como referência auxiliar, e não como chave candidata confirmada.
 
 ### 2.2 Relacionamentos
 
@@ -78,19 +78,19 @@ Os relacionamentos Realiza e Refere-se a, juntos, implementam a associação N:M
 
 ### 2.3 Regras de Negócio
 
-As regras abaixo reúnem o que orienta as decisões de modelagem apresentadas nesta seção, incluindo a identificação das entidades, as cardinalidades e as restrições de participação definidas para cada relacionamento. Em alguns pontos, uma definição exata ainda depende de uma escolha do grupo, sinalizada como tal.
+As regras abaixo reúnem o que orienta as decisões de modelagem apresentadas nesta seção, incluindo a identificação das entidades, as cardinalidades e as restrições de participação definidas para cada relacionamento. Como a equipe deste trabalho é composta por um único integrante, as decisões que antes estavam em aberto foram fechadas diretamente pelo próprio autor, sem rodada de discussão em grupo.
 
-Um Item representa um recurso de forma genérica, como um título de livro ou um modelo de equipamento, enquanto um Exemplar representa uma unidade física específica daquele item. Essa separação existe porque um mesmo item costuma ter mais de um exemplar, e a disponibilidade e o estado de conservação são controlados por exemplar, não por item: um item pode ter, ao mesmo tempo, um exemplar emprestado e outro disponível. Um exemplar sempre pertence a exatamente um item, mas um item pode ainda não ter exemplares cadastrados, por isso a participação de Item no relacionamento Possui é parcial, enquanto a de Exemplar é total. O grupo ainda precisa decidir se o atributo disponivel de Exemplar continua armazenado diretamente, com uma regra clara de quando e como ele é atualizado, ou se passa a ser obtido a partir da existência de um empréstimo em aberto e do estado de conservação do exemplar.
+Um Item representa um recurso de forma genérica, como um título de livro ou um modelo de equipamento, enquanto um Exemplar representa uma unidade física específica daquele item. Essa separação existe porque um mesmo item costuma ter mais de um exemplar, e a disponibilidade e o estado de conservação são controlados por exemplar, não por item: um item pode ter, ao mesmo tempo, um exemplar emprestado e outro disponível. Um exemplar sempre pertence a exatamente um item, mas um item pode ainda não ter exemplares cadastrados, por isso a participação de Item no relacionamento Possui é parcial, enquanto a de Exemplar é total. Ficou decidido que o atributo disponivel de Exemplar continua armazenado diretamente, em vez de derivado, por ser a opção mais simples de implementar: ele passa a falso no momento em que um novo empréstimo é registrado para aquele exemplar, e volta a verdadeiro quando a data_devolucao_efetiva desse empréstimo é preenchida.
 
-Um item pertence a exatamente uma categoria. O grupo optou por essa cardinalidade mais simples, 1:N entre Categoria e Item, em vez de permitir várias categorias por item, por não haver, no contexto descrito, uma necessidade clara de classificação múltipla. Essa decisão pode ser revista caso o grupo identifique um caso de uso que exija categorias múltiplas.
+Um item pertence a exatamente uma categoria. O grupo optou por essa cardinalidade mais simples, 1:N entre Categoria e Item, em vez de permitir várias categorias por item, por não haver, no contexto descrito, uma necessidade clara de classificação múltipla. Essa decisão pode ser revista caso se identifique um caso de uso que exija categorias múltiplas.
 
 Um exemplar está sempre armazenado em um único local, o que permite saber onde fisicamente cada unidade se encontra, mas um local pode estar vazio em determinado momento, o que torna a participação de Exemplar total e a de Local parcial nesse relacionamento.
 
-O histórico de empréstimos é preservado mesmo após a devolução, de forma que seja possível reconstruir, mais tarde, quando um exemplar foi emprestado e para qual usuário. Todo empréstimo está ligado a exatamente um usuário, a exatamente um exemplar e a exatamente um funcionário responsável pelo registro da retirada, por isso a participação de Empréstimo é total nos relacionamentos Realiza, Refere-se a e Registra, enquanto a participação de Usuário, Exemplar e Funcionário é parcial, já que nem todo usuário, exemplar ou funcionário está necessariamente envolvido em algum empréstimo. O grupo decidiu, por ora, que apenas a retirada exige o registro de um funcionário responsável, e que a devolução não exige esse registro separadamente, para manter o modelo mais simples. Um exemplar não pode estar associado a mais de um empréstimo em aberto ao mesmo tempo: um novo empréstimo só pode ser registrado quando não existir outro empréstimo ativo para aquele exemplar. Todo empréstimo possui ainda um prazo de devolução definido no momento da retirada; o grupo ainda precisa decidir se esse prazo é fixo para todos os itens ou se varia conforme a categoria do item. O grupo também ainda precisa decidir se a combinação de usuário, exemplar e data de retirada garante, de fato, a identificação única de cada empréstimo, já que isso depende de a data registrar apenas o dia ou também o horário da retirada; enquanto essa definição não for feita, essa combinação deve ser tratada como referência auxiliar, e não como uma chave candidata confirmada.
+O histórico de empréstimos é preservado mesmo após a devolução, de forma que seja possível reconstruir, mais tarde, quando um exemplar foi emprestado e para qual usuário. Todo empréstimo está ligado a exatamente um usuário, a exatamente um exemplar e a exatamente um funcionário responsável pelo registro da retirada, por isso a participação de Empréstimo é total nos relacionamentos Realiza, Refere-se a e Registra, enquanto a participação de Usuário, Exemplar e Funcionário é parcial, já que nem todo usuário, exemplar ou funcionário está necessariamente envolvido em algum empréstimo. Ficou decidido que apenas a retirada exige o registro de um funcionário responsável, e que a devolução não exige esse registro separadamente, para manter o modelo mais simples. Um exemplar não pode estar associado a mais de um empréstimo em aberto ao mesmo tempo: um novo empréstimo só pode ser registrado quando não existir outro empréstimo ativo para aquele exemplar. Todo empréstimo possui ainda um prazo de devolução definido no momento da retirada; ficou decidido que esse prazo é fixo para todos os itens, de 7 dias a partir da data de retirada, em vez de variar conforme a categoria do item. Ficou decidido também que a combinação de usuário, exemplar e data de retirada não garante, por si só, a identificação única de cada empréstimo, já que a data registra apenas o dia, não o horário da retirada; por isso, essa combinação continua sendo tratada apenas como referência auxiliar para consultas, e id_emprestimo permanece como a única chave da tabela.
 
-A reserva é feita sobre o item de forma genérica, e não sobre um exemplar específico, já que no momento da reserva ainda não se sabe qual exemplar ficará disponível primeiro. Toda reserva está ligada a exatamente um usuário e a exatamente um item, o que torna total a participação de Reserva nos relacionamentos Faz e É objeto de. Um mesmo item pode ter mais de uma reserva simultânea, feita por usuários diferentes; nesse caso, o grupo decidiu que a ordem de atendimento seguirá a data da reserva, da mais antiga para a mais recente. Ainda ficam em aberto outras regras sobre reservas, como a forma de atendimento quando um exemplar do item reservado fica disponível (automática ou dependente de ação de um funcionário), a possibilidade de cancelamento, o que ocorre se o usuário não retirar o item dentro de um prazo, e se um mesmo usuário pode manter mais de uma reserva ativa para o mesmo item; dependendo dessas definições, pode ser necessário acrescentar um atributo de situação à entidade Reserva. Da mesma forma que em Empréstimo, o grupo ainda precisa decidir se a combinação de usuário, item e data de reserva garante unicidade, ou se deve ser tratada apenas como referência auxiliar.
+A reserva é feita sobre o item de forma genérica, e não sobre um exemplar específico, já que no momento da reserva ainda não se sabe qual exemplar ficará disponível primeiro. Toda reserva está ligada a exatamente um usuário e a exatamente um item, o que torna total a participação de Reserva nos relacionamentos Faz e É objeto de. Um mesmo item pode ter mais de uma reserva simultânea, feita por usuários diferentes; nesse caso, ficou decidido que a ordem de atendimento segue a data da reserva, da mais antiga para a mais recente. As regras sobre reservas que ainda estavam em aberto foram decididas da seguinte forma: o atendimento, quando um exemplar do item reservado fica disponível, é manual, feito por um funcionário, que aciona a reserva mais antiga da fila; o usuário pode cancelar sua própria reserva a qualquer momento; depois que uma reserva é atendida, o usuário tem um prazo de 2 dias para retirar o item e, se esse prazo não for cumprido, a reserva expira e a vez passa para a próxima da fila; por fim, um mesmo usuário não pode manter mais de uma reserva ativa para o mesmo item, para evitar que a fila seja inflada artificialmente pela mesma pessoa. Para suportar essas regras, a entidade Reserva recebeu um novo atributo, situacao, com os valores possíveis ativa, atendida, cancelada e expirada. Da mesma forma que em Empréstimo, ficou decidido que a combinação de usuário, item e data de reserva não garante unicidade por si só, e por isso continua sendo tratada apenas como referência auxiliar, com id_reserva permanecendo como a única chave da tabela.
 
-Um empréstimo devolvido após o prazo combinado gera uma multa associada a ele. Nem todo empréstimo gera multa, por isso a participação de Empréstimo no relacionamento Gera é parcial, enquanto a de Multa é total, já que toda multa está necessariamente ligada a um empréstimo específico. O grupo ainda precisa decidir se o valor da multa é fixo ou calculado em função do número de dias de atraso.
+Um empréstimo devolvido após o prazo combinado gera uma multa associada a ele. Nem todo empréstimo gera multa, por isso a participação de Empréstimo no relacionamento Gera é parcial, enquanto a de Multa é total, já que toda multa está necessariamente ligada a um empréstimo específico. Ficou decidido que o valor da multa é calculado em função do número de dias de atraso, à razão de R$ 2,00 por dia, multiplicado pela diferença entre data_devolucao_efetiva e data_prevista_devolucao.
 
 ## 3. DER (Diagrama Entidade-Relacionamento)
 
@@ -144,6 +144,7 @@ erDiagram
     RESERVA {
         int id_reserva PK
         date data_reserva
+        string situacao
     }
 
     MULTA {
@@ -219,10 +220,10 @@ Observação: a FK fica em ITEM porque o relacionamento Pertence é N:1 (Item:Ca
 | id_item | INTEGER | PK, FK → ITEM(id_item), NOT NULL |
 | numero_exemplar | INTEGER | PK |
 | estado_conservacao | VARCHAR | |
-| disponivel | BOOLEAN | Pendente de confirmação (ver observação) |
+| disponivel | BOOLEAN | NOT NULL |
 | id_local | INTEGER | FK → LOCAL(id_local), NOT NULL |
 
-Observação: entidade fraca, mapeada pela Etapa 2 do algoritmo (Aula 06). A PK composta (id_item, numero_exemplar) segue o mesmo padrão do exemplo Dependente da aula: id_item é, ao mesmo tempo, parte da PK e FK para a entidade forte proprietária, enquanto numero_exemplar é a chave parcial. A FK para LOCAL é NOT NULL porque Exemplar tem participação total em "Fica em". A coluna `disponivel` ainda depende de decisão do grupo sobre se continua armazenada ou passa a ser derivada da existência de empréstimo em aberto, conforme discutido na seção 2.3.
+Observação: entidade fraca, mapeada pela Etapa 2 do algoritmo (Aula 06). A PK composta (id_item, numero_exemplar) segue o mesmo padrão do exemplo Dependente da aula: id_item é, ao mesmo tempo, parte da PK e FK para a entidade forte proprietária, enquanto numero_exemplar é a chave parcial. A FK para LOCAL é NOT NULL porque Exemplar tem participação total em "Fica em". A coluna `disponivel` continua armazenada diretamente, conforme decidido na seção 2.3: ela é atualizada para falso ao registrar um novo empréstimo do exemplar, e para verdadeiro ao registrar a devolução efetiva desse empréstimo.
 
 ### EMPRESTIMO
 
@@ -237,7 +238,7 @@ Observação: entidade fraca, mapeada pela Etapa 2 do algoritmo (Aula 06). A PK 
 | id_item | INTEGER | FK composta → EXEMPLAR(id_item, numero_exemplar), NOT NULL |
 | numero_exemplar | INTEGER | FK composta → EXEMPLAR(id_item, numero_exemplar), NOT NULL |
 
-Observação: as três FKs são NOT NULL porque a participação de Empréstimo em Realiza, Refere-se a e Registra é total nos três relacionamentos, conforme já definido na seção 2.3. Não foi incluída nenhuma restrição UNIQUE além da PK, porque a combinação usuário + exemplar + data_retirada ainda está descrita no documento como referência auxiliar, não como chave candidata confirmada. A regra de que um exemplar não pode ter mais de um empréstimo em aberto ao mesmo tempo é uma restrição semântica (Aula 05) e precisa ser implementada por trigger ou pela aplicação, já que não é expressa diretamente por PK, FK ou UNIQUE.
+Observação: as três FKs são NOT NULL porque a participação de Empréstimo em Realiza, Refere-se a e Registra é total nos três relacionamentos, conforme já definido na seção 2.3. Não foi incluída nenhuma restrição UNIQUE além da PK, porque, conforme decidido na seção 2.3, a combinação usuário + exemplar + data_retirada não garante unicidade por si só e segue tratada apenas como referência auxiliar. A regra de que um exemplar não pode ter mais de um empréstimo em aberto ao mesmo tempo é uma restrição semântica (Aula 05) e precisa ser implementada por trigger ou pela aplicação, já que não é expressa diretamente por PK, FK ou UNIQUE. O prazo fixo de 7 dias e o cálculo do valor da multa por dia de atraso, decididos na seção 2.3, também são regras de aplicação, aplicadas no momento em que cada registro é gravado, e não restrições expressas diretamente no esquema.
 
 ### RESERVA
 
@@ -245,10 +246,11 @@ Observação: as três FKs são NOT NULL porque a participação de Empréstimo 
 |---|---|---|
 | id_reserva | INTEGER | PK |
 | data_reserva | DATE | NOT NULL |
+| situacao | VARCHAR | NOT NULL, valores possíveis: ativa, atendida, cancelada, expirada |
 | id_usuario | INTEGER | FK → USUARIO(id_usuario), NOT NULL |
 | id_item | INTEGER | FK → ITEM(id_item), NOT NULL |
 
-Observação: pela mesma razão do caso de Empréstimo, não foi incluída UNIQUE para usuário + item + data_reserva, já que essa combinação também está descrita como referência auxiliar. O atributo situação cogitado para Reserva na seção 2.3 ainda não foi decidido e, por isso, não entrou nesta tabela.
+Observação: pela mesma razão do caso de Empréstimo, não foi incluída UNIQUE para usuário + item + data_reserva, já que, conforme decidido na seção 2.3, essa combinação é tratada apenas como referência auxiliar. A coluna situacao foi acrescentada para suportar as regras de atendimento manual, cancelamento pelo usuário, expiração por prazo de retirada não cumprido e limite de uma reserva ativa por usuário e item, todas decididas na seção 2.3. O valor inicial de uma nova reserva é sempre ativa.
 
 ### MULTA
 
@@ -260,7 +262,7 @@ Observação: pela mesma razão do caso de Empréstimo, não foi incluída UNIQU
 | data_pagamento | DATE | |
 | id_emprestimo | INTEGER | FK → EMPRESTIMO(id_emprestimo), NOT NULL, UNIQUE |
 
-Observação: relacionamento 1:1 mapeado pela Etapa 3 do algoritmo. A FK vai para o lado com participação total, que é Multa, seguindo o mesmo raciocínio do exemplo Gerência da Aula 06. O UNIQUE garante a cardinalidade 1:1, impedindo que um mesmo empréstimo gere mais de uma multa.
+Observação: relacionamento 1:1 mapeado pela Etapa 3 do algoritmo. A FK vai para o lado com participação total, que é Multa, seguindo o mesmo raciocínio do exemplo Gerência da Aula 06. O UNIQUE garante a cardinalidade 1:1, impedindo que um mesmo empréstimo gere mais de uma multa. O valor desta coluna é calculado pela aplicação, à razão de R$ 2,00 por dia de atraso, conforme decidido na seção 2.3, mas continua sendo armazenado normalmente como um dado comum da tabela, sem alteração estrutural.
 
 ## 5. Normalização
 
@@ -277,7 +279,7 @@ As tabelas definidas na seção 4 já foram construídas a partir do mapeamento 
 | LOCAL | id_local → nome_local, tipo_local | Chave simples |
 | EXEMPLAR | {id_item, numero_exemplar} → estado_conservacao, disponivel, id_local | Chave composta. numero_exemplar sozinho não identifica nada, pois só é único dentro de um mesmo item; por isso estado_conservacao e disponivel dependem da combinação inteira, nunca de uma parte dela isoladamente |
 | EMPRESTIMO | id_emprestimo → data_retirada, data_prevista_devolucao, data_devolucao_efetiva, id_usuario, id_funcionario, id_item, numero_exemplar | Chave simples (substituta) |
-| RESERVA | id_reserva → data_reserva, id_usuario, id_item | Chave simples (substituta) |
+| RESERVA | id_reserva → data_reserva, situacao, id_usuario, id_item | Chave simples (substituta) |
 | MULTA | id_multa → valor, status_pagamento, data_pagamento, id_emprestimo | Chave simples |
 
 Como nenhuma dessas tabelas tem chave composta com dependência parcial, e nenhum atributo não-chave depende de outro atributo não-chave, todas já atendem à 3FN. A seção 5.2 demonstra, a partir de uma tabela hipotética não normalizada, por que o esquema acabou chegando a este resultado.
@@ -299,7 +301,7 @@ O campo itens_retirados guarda mais de um valor por tupla, o que já viola o pri
 
 #### Aplicando a 1FN
 
-Para eliminar o atributo multivalorado, cada item retirado vira uma linha própria, repetindo os dados da retirada. A chave passa a ser composta: {id_usuario, id_item, numero_exemplar, data_retirada}, já que o mesmo usuário pode retirar o mesmo exemplar outra vez em datas diferentes, exatamente a situação que a seção 2.3 já havia identificado como "referência auxiliar" por não ter garantia de unicidade mais simples.
+Para eliminar o atributo multivalorado, cada item retirado vira uma linha própria, repetindo os dados da retirada. A chave passa a ser composta: {id_usuario, id_item, numero_exemplar, data_retirada}, já que o mesmo usuário pode retirar o mesmo exemplar outra vez em datas diferentes, exatamente a situação que a seção 2.3 já trata como referência auxiliar por não ter garantia de unicidade mais simples.
 
 **REGISTRO_EMPRESTIMO**
 
