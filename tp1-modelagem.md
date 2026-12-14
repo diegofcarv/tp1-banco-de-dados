@@ -266,19 +266,79 @@ Observação: relacionamento 1:1 mapeado pela Etapa 3 do algoritmo. A FK vai par
 
 ### 5.1 Dependências Funcionais
 
-<!-- Liste as DFs identificadas em cada tabela, com justificativa. -->
+As tabelas definidas na seção 4 já foram construídas a partir do mapeamento ER para relacional, então cada uma delas já nasce com suas dependências funcionais respeitando a chave primária. A lista abaixo torna essas dependências explícitas, como exigido pela normalização.
+
+| Tabela | Dependência funcional | Justificativa |
+|---|---|---|
+| USUARIO | id_usuario → nome, email, telefone, data_cadastro | Chave simples, determina todos os demais atributos |
+| FUNCIONARIO | id_funcionario → nome, cargo | Chave simples |
+| CATEGORIA | id_categoria → nome_categoria | Chave simples |
+| ITEM | id_item → nome_item, descricao, id_categoria | Chave simples |
+| LOCAL | id_local → nome_local, tipo_local | Chave simples |
+| EXEMPLAR | {id_item, numero_exemplar} → estado_conservacao, disponivel, id_local | Chave composta. numero_exemplar sozinho não identifica nada, pois só é único dentro de um mesmo item; por isso estado_conservacao e disponivel dependem da combinação inteira, nunca de uma parte dela isoladamente |
+| EMPRESTIMO | id_emprestimo → data_retirada, data_prevista_devolucao, data_devolucao_efetiva, id_usuario, id_funcionario, id_item, numero_exemplar | Chave simples (substituta) |
+| RESERVA | id_reserva → data_reserva, id_usuario, id_item | Chave simples (substituta) |
+| MULTA | id_multa → valor, status_pagamento, data_pagamento, id_emprestimo | Chave simples |
+
+Como nenhuma dessas tabelas tem chave composta com dependência parcial, e nenhum atributo não-chave depende de outro atributo não-chave, todas já atendem à 3FN. A seção 5.2 demonstra, a partir de uma tabela hipotética não normalizada, por que o esquema acabou chegando a este resultado.
 
 ### 5.2 Demonstração 1FN → 2FN → 3FN
 
-<!-- Escolha pelo menos uma tabela problemática e demonstre passo a passo a normalização, incluindo os problemas (redundância, anomalias) antes e depois de cada etapa. -->
-
 #### Antes da normalização
+
+Antes de separar os dados em tabelas, um controle de empréstimos feito em planilha tende a registrar tudo numa única linha por retirada, incluindo dados do usuário, do funcionário e de cada item retirado. Como mais de um item pode ser retirado na mesma visita, o campo de itens frequentemente vira uma lista dentro da mesma célula:
+
+**REGISTRO_EMPRESTIMO_BRUTO**
+
+| id_usuario | nome_usuario | email_usuario | data_retirada | itens_retirados | id_funcionario | nome_funcionario | data_prevista_devolucao |
+|---|---|---|---|---|---|---|---|
+| U1 | Ana Souza | ana@mail.com | 2026-11-02 | (I1, E1, Furadeira Bosch, Ferramentas); (I2, E1, Banco de Dados - Elmasri, Livros) | F1 | Marcos Dias | 2026-11-09 |
+| U2 | Pedro Lima | pedro@mail.com | 2026-11-03 | (I1, E2, Furadeira Bosch, Ferramentas) | F1 | Marcos Dias | 2026-11-10 |
+
+O campo itens_retirados guarda mais de um valor por tupla, o que já viola o princípio de atomicidade visto na Aula 05: "atributos compostos ou multivalorados não são permitidos" em uma relação.
 
 #### Aplicando a 1FN
 
+Para eliminar o atributo multivalorado, cada item retirado vira uma linha própria, repetindo os dados da retirada. A chave passa a ser composta: {id_usuario, id_item, numero_exemplar, data_retirada}, já que o mesmo usuário pode retirar o mesmo exemplar outra vez em datas diferentes, exatamente a situação que a seção 2.3 já havia identificado como "referência auxiliar" por não ter garantia de unicidade mais simples.
+
+**REGISTRO_EMPRESTIMO**
+
+| id_usuario | id_item | numero_exemplar | data_retirada | nome_usuario | email_usuario | nome_item | nome_categoria | estado_conservacao | nome_local | id_funcionario | nome_funcionario | data_prevista_devolucao |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| U1 | I1 | E1 | 2026-11-02 | Ana Souza | ana@mail.com | Furadeira Bosch | Ferramentas | Bom | Sala de Oficina | F1 | Marcos Dias | 2026-11-09 |
+| U1 | I2 | E1 | 2026-11-02 | Ana Souza | ana@mail.com | Banco de Dados - Elmasri | Livros | Bom | Sala de Biblioteca | F1 | Marcos Dias | 2026-11-09 |
+| U2 | I1 | E2 | 2026-11-03 | Pedro Lima | pedro@mail.com | Furadeira Bosch | Ferramentas | Regular | Sala de Oficina | F1 | Marcos Dias | 2026-11-10 |
+
+Agora todo atributo é atômico, então a tabela está na 1FN. Mas os problemas de redundância aparecem claramente: o nome e o email de Ana Souza se repetem nas duas linhas em que ela aparece, e o nome e a categoria da Furadeira Bosch se repetem nas duas linhas em que ela é emprestada, para usuários diferentes.
+
+Dependências funcionais identificadas:
+- {id_usuario, id_item, numero_exemplar, data_retirada} → id_funcionario, nome_funcionario, data_prevista_devolucao (dependência total, precisa da combinação inteira)
+- id_usuario → nome_usuario, email_usuario (dependência parcial: depende só de uma parte da chave)
+- {id_item, numero_exemplar} → estado_conservacao, nome_local (dependência parcial: depende só de parte da chave)
+- id_item → nome_item, nome_categoria (dependência parcial: depende de uma parte ainda menor da chave)
+
 #### Aplicando a 2FN
 
+As dependências parciais listadas acima violam a 2FN, já que nome_usuario, email_usuario, nome_item, nome_categoria, estado_conservacao e nome_local não dependem da chave completa, só de uma parte dela. Isso gera as mesmas anomalias descritas na Aula 07 para o caso do PEDIDO: anomalia de atualização (mudar o email de Ana exige corrigir todas as linhas em que ela aparece), anomalia de inserção (não é possível cadastrar um usuário ou um item que ainda não tenha nenhum empréstimo) e anomalia de exclusão (remover a última linha de um usuário apaga também o registro de que ele existe).
+
+Para resolver, cada dependência parcial vira uma tabela própria:
+- USUARIO(id_usuario, nome_usuario, email_usuario)
+- ITEM_PARCIAL(id_item, nome_item, nome_categoria)
+- EXEMPLAR_PARCIAL(id_item, numero_exemplar, estado_conservacao, nome_local)
+- EMPRESTIMO_2FN(id_usuario, id_item, numero_exemplar, data_retirada, id_funcionario, nome_funcionario, data_prevista_devolucao)
+
 #### Aplicando a 3FN
+
+Mesmo depois da 2FN, ainda sobra um problema em duas das tabelas resultantes: nome_categoria depende de id_item, mas só porque id_item determina id_categoria, que por sua vez determina nome_categoria. Ou seja, nome_categoria depende transitivamente de id_item através de id_categoria, não diretamente. O mesmo acontece em EMPRESTIMO_2FN: nome_funcionario depende transitivamente da chave, através de id_funcionario. E nome_local depende transitivamente através de id_local.
+
+Isso repete exatamente o problema que a Aula 07 mostra no caso do ITEM_PEDIDO, em que descricao_item dependia de codigo_item, e não diretamente da chave composta. A redundância aqui é do mesmo tipo: o nome de uma categoria se repete em toda linha de todo item daquela categoria, e o nome de um funcionário se repete em toda linha de todo empréstimo que ele registrou.
+
+Para remover essas dependências transitivas, cada atributo que depende de outro atributo não-chave migra para a tabela de origem desse atributo:
+- CATEGORIA(id_categoria, nome_categoria), com ITEM_PARCIAL passando a guardar só id_categoria como chave estrangeira em vez de nome_categoria
+- FUNCIONARIO(id_funcionario, nome), com EMPRESTIMO_2FN passando a guardar só id_funcionario
+- LOCAL(id_local, nome_local), com EXEMPLAR_PARCIAL passando a guardar só id_local
+
+O resultado final, já em 3FN, é exatamente o conjunto de tabelas USUARIO, ITEM, CATEGORIA, EXEMPLAR, LOCAL e EMPRESTIMO definido na seção 4, com RESERVA e MULTA seguindo o mesmo raciocínio para os demais relacionamentos do modelo. Isso confirma que o esquema relacional proposto já nasceu normalizado, por ter sido derivado diretamente do MER em vez de copiado de uma planilha bruta.
 
 ## 6. Amostra de Dados
 
