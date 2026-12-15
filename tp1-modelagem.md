@@ -438,8 +438,8 @@ As reservas R1 e R2 formam a fila do item I6, cujo único exemplar está emprest
 
 ## 7. Consultas em Linguagem Natural
 
-<!-- Liste de 3 a 5 perguntas que o banco de dados deve conseguir responder, escritas em linguagem natural. -->
-
-1.
-2.
-3.
+1. Quais exemplares de um determinado item estão disponíveis para empréstimo neste momento?
+2. Qual é o histórico completo de empréstimos de um usuário específico, incluindo itens retirados, datas e eventuais multas?
+3. Quais itens apresentam a maior incidência de devoluções em atraso, considerando todo o histórico de empréstimos?
+4. Quem são os usuários na fila de reserva de um item, listados na ordem em que devem ser atendidos?
+5. Quais empréstimos estão atualmente em aberto, com o respectivo usuário, exemplar e funcionário responsável pelo registro?
