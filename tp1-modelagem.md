@@ -344,7 +344,97 @@ O resultado final, já em 3FN, é exatamente o conjunto de tabelas USUARIO, ITEM
 
 ## 6. Amostra de Dados
 
-<!-- Inclua de 5 a 10 tuplas relevantes para cada tabela principal, demonstrando a coerência do modelo. -->
+### CATEGORIA
+
+| id_categoria | nome_categoria |
+|---|---|
+| 1 | Ferramentas |
+| 2 | Livros |
+| 3 | Eletrônicos |
+
+### ITEM
+
+| id_item | nome_item | descricao | id_categoria |
+|---|---|---|---|
+| I1 | Furadeira Bosch | Furadeira de impacto 650W | 1 |
+| I2 | Banco de Dados - Elmasri | Livro didático, 7ª edição | 2 |
+| I3 | Projetor Epson | Projetor multimídia portátil | 3 |
+| I4 | Serra Tico-Tico | Serra elétrica manual | 1 |
+| I5 | Clean Code - Robert Martin | Livro sobre boas práticas de código | 2 |
+| I6 | Chave de Fenda Phillips | Chave de fenda com cabo emborrachado | 1 |
+
+### LOCAL
+
+| id_local | nome_local | tipo_local |
+|---|---|---|
+| L1 | Sala de Oficina | Armário de ferramentas |
+| L2 | Sala de Biblioteca | Estante |
+| L3 | Sala de Multimídia | Armário de equipamentos |
+
+### USUARIO
+
+| id_usuario | nome | email | telefone | data_cadastro |
+|---|---|---|---|---|
+| U1 | Ana Souza | ana@mail.com | (88) 99111-2233 | 2026-03-10 |
+| U2 | Pedro Lima | pedro@mail.com | (88) 99222-3344 | 2026-04-02 |
+| U3 | Carla Mendes | carla@mail.com | (88) 99333-4455 | 2026-05-15 |
+| U4 | João Pereira | joao@mail.com | (88) 99444-5566 | 2026-06-20 |
+| U5 | Fernanda Alves | fernanda@mail.com | (88) 99555-6677 | 2026-07-08 |
+
+### FUNCIONARIO
+
+| id_funcionario | nome | cargo |
+|---|---|---|
+| F1 | Marcos Dias | Atendente |
+| F2 | Juliana Rocha | Bibliotecária |
+
+### EXEMPLAR
+
+| id_item | numero_exemplar | estado_conservacao | disponivel | id_local |
+|---|---|---|---|---|
+| I1 | 1 | Bom | false | L1 |
+| I1 | 2 | Regular | true | L1 |
+| I2 | 1 | Bom | false | L2 |
+| I2 | 2 | Bom | true | L2 |
+| I3 | 1 | Novo | true | L3 |
+| I4 | 1 | Regular | true | L1 |
+| I5 | 1 | Bom | true | L2 |
+| I6 | 1 | Bom | false | L1 |
+
+A coluna disponivel reflete o estado atual de cada exemplar depois das operações registradas nas tabelas seguintes. Os exemplares I1-1, I2-1 e I6-1 estão marcados como indisponíveis porque correspondem a empréstimos ainda em aberto, enquanto I5-1 voltou a ficar disponível assim que sua devolução, mesmo em atraso, foi registrada.
+
+### EMPRESTIMO
+
+| id_emprestimo | data_retirada | data_prevista_devolucao | data_devolucao_efetiva | id_usuario | id_funcionario | id_item | numero_exemplar |
+|---|---|---|---|---|---|---|---|
+| E1 | 2026-10-10 | 2026-10-17 | 2026-10-16 | U2 | F1 | I1 | 2 |
+| E2 | 2026-10-20 | 2026-10-27 | 2026-11-05 | U3 | F2 | I5 | 1 |
+| E3 | 2026-11-28 | 2026-12-05 | NULL | U1 | F1 | I1 | 1 |
+| E4 | 2026-11-15 | 2026-11-22 | 2026-11-21 | U5 | F1 | I4 | 1 |
+| E5 | 2026-12-10 | 2026-12-17 | NULL | U4 | F2 | I2 | 1 |
+| E6 | 2026-12-05 | 2026-12-12 | NULL | U2 | F1 | I6 | 1 |
+
+O empréstimo E2 ilustra a regra de atraso definida na seção 2.3: a devolução efetiva ocorreu nove dias depois do prazo combinado, o que originou a multa registrada a seguir. Os empréstimos E3, E5 e E6 permanecem em aberto, com data_devolucao_efetiva em NULL, e correspondem exatamente aos exemplares marcados como indisponíveis na tabela anterior.
+
+### MULTA
+
+| id_multa | valor | status_pagamento | data_pagamento | id_emprestimo |
+|---|---|---|---|---|
+| M1 | 18.00 | pago | 2026-11-06 | E2 |
+
+O valor de R$ 18,00 corresponde aos nove dias de atraso do empréstimo E2, multiplicados pela taxa de R$ 2,00 por dia definida na seção 2.3.
+
+### RESERVA
+
+| id_reserva | data_reserva | situacao | id_usuario | id_item |
+|---|---|---|---|---|
+| R1 | 2026-12-08 | ativa | U3 | I6 |
+| R2 | 2026-12-09 | ativa | U5 | I6 |
+| R3 | 2026-11-20 | cancelada | U1 | I3 |
+| R4 | 2026-10-30 | expirada | U2 | I5 |
+| R5 | 2026-11-10 | atendida | U5 | I4 |
+
+As reservas R1 e R2 formam a fila do item I6, cujo único exemplar está emprestado desde o empréstimo E6, respeitando a ordem de atendimento por data definida na seção 2.3: U3 reservou primeiro e seria chamado antes de U5 quando o exemplar voltar. A reserva R5 mostra o caso em que o atendimento da fila deu origem a uma retirada efetiva: depois que o exemplar I4-1 foi devolvido em 2026-11-21, a reserva de U5 foi atendida, e o empréstimo E4 corresponde à retirada feita dentro do prazo de dois dias combinado. Já a reserva R4 mostra o caso oposto: U2 foi chamado quando o exemplar I5-1 ficou disponível, mas não retirou o item dentro do prazo, e a reserva expirou.
 
 ## 7. Consultas em Linguagem Natural
 
