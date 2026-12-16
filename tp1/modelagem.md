@@ -413,9 +413,10 @@ A coluna disponivel reflete o estado atual de cada exemplar depois das operaçõ
 | E1 | 2026-10-10 | 2026-10-17 | 2026-10-16 | U2 | F1 | I1 | 2 |
 | E2 | 2026-10-20 | 2026-10-27 | 2026-11-05 | U3 | F2 | I5 | 1 |
 | E3 | 2026-11-28 | 2026-12-05 | NULL | U1 | F1 | I1 | 1 |
-| E4 | 2026-11-15 | 2026-11-22 | 2026-11-21 | U5 | F1 | I4 | 1 |
+| E4 | 2026-11-15 | 2026-11-22 | 2026-11-21 | U4 | F1 | I4 | 1 |
 | E5 | 2026-12-10 | 2026-12-17 | NULL | U4 | F2 | I2 | 1 |
 | E6 | 2026-12-05 | 2026-12-12 | NULL | U2 | F1 | I6 | 1 |
+| E7 | 2026-11-22 | 2026-11-29 | 2026-11-25 | U5 | F1 | I4 | 1 |
 
 O empréstimo E2 ilustra a regra de atraso definida na seção 2.3: a devolução efetiva ocorreu nove dias depois do prazo combinado, o que originou a multa registrada a seguir. Os empréstimos E3, E5 e E6 permanecem em aberto, com data_devolucao_efetiva em NULL, e correspondem exatamente aos exemplares marcados como indisponíveis na tabela anterior.
 
@@ -435,9 +436,13 @@ O valor de R$ 18,00 corresponde aos nove dias de atraso do empréstimo E2, multi
 | R2 | 2026-12-09 | ativa | U5 | I6 |
 | R3 | 2026-11-20 | cancelada | U1 | I3 |
 | R4 | 2026-10-30 | expirada | U2 | I5 |
-| R5 | 2026-11-10 | atendida | U5 | I4 |
+| R5 | 2026-11-16 | atendida | U5 | I4 |
 
-As reservas R1 e R2 formam a fila do item I6, cujo único exemplar está emprestado desde o empréstimo E6, respeitando a ordem de atendimento por data definida na seção 2.3: U3 reservou primeiro e seria chamado antes de U5 quando o exemplar voltar. A reserva R5 mostra o caso em que o atendimento da fila deu origem a uma retirada efetiva: depois que o exemplar I4-1 foi devolvido em 2026-11-21, a reserva de U5 foi atendida, e o empréstimo E4 corresponde à retirada feita dentro do prazo de dois dias combinado. Já a reserva R4 mostra o caso oposto: U2 foi chamado quando o exemplar I5-1 ficou disponível, mas não retirou o item dentro do prazo, e a reserva expirou.
+As reservas R1 e R2 formam a fila do item I6, cujo único exemplar está emprestado desde o empréstimo E6, respeitando a ordem de atendimento por data definida na seção 2.3: U3 reservou primeiro e seria chamado antes de U5 quando o exemplar voltar.
+
+A reserva R5 demonstra o atendimento de uma reserva após a liberação de um exemplar. Ela foi registrada em 2026-11-16, enquanto o exemplar I4-1 estava emprestado a U4, conforme o empréstimo E4. Após a devolução em 2026-11-21, a reserva de U5 foi atendida, permitindo a retirada do exemplar em 2026-11-22, registrada pelo empréstimo E7. A retirada ocorreu dentro do prazo de dois dias estabelecido para reservas atendidas.
+
+Já a reserva R4 mostra o caso oposto: U2 foi chamado quando o exemplar I5-1 ficou disponível, mas não retirou o item dentro do prazo, e a reserva expirou.
 
 ## 7. Consultas em Linguagem Natural
 
