@@ -301,23 +301,26 @@ O campo itens_retirados guarda mais de um valor por tupla, o que já viola o pri
 
 #### Aplicando a 1FN
 
-Para eliminar o atributo multivalorado, cada item retirado vira uma linha própria, repetindo os dados da retirada. A chave passa a ser composta: {id_usuario, id_item, numero_exemplar, data_retirada}, já que o mesmo usuário pode retirar o mesmo exemplar outra vez em datas diferentes, exatamente a situação que a seção 2.3 já trata como referência auxiliar por não ter garantia de unicidade mais simples.
+Para eliminar o atributo multivalorado, cada item retirado vira uma linha própria, repetindo os dados da retirada. Como a data de retirada registra apenas o dia, foi acrescentado `instante_retirada` à tabela hipotética, contendo a data e o horário exatos da operação. Assim, a chave candidata passa a ser composta por `{id_usuario, id_item, numero_exemplar, instante_retirada}`, considerando a garantia de unicidade dessa combinação na tabela de origem.
+
+Essa chave é utilizada apenas para demonstrar a normalização da tabela hipotética. No modelo final, permanece a escolha por `id_emprestimo` como chave substituta, conforme a decisão registrada na seção 2.3.
 
 **REGISTRO_EMPRESTIMO**
 
-| id_usuario | id_item | numero_exemplar | data_retirada | nome_usuario | email_usuario | nome_item | nome_categoria | estado_conservacao | nome_local | id_funcionario | nome_funcionario | data_prevista_devolucao |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| U1 | I1 | E1 | 2026-11-02 | Ana Souza | ana@mail.com | Furadeira Bosch | Ferramentas | Bom | Sala de Oficina | F1 | Marcos Dias | 2026-11-09 |
-| U1 | I2 | E1 | 2026-11-02 | Ana Souza | ana@mail.com | Banco de Dados - Elmasri | Livros | Bom | Sala de Biblioteca | F1 | Marcos Dias | 2026-11-09 |
-| U2 | I1 | E2 | 2026-11-03 | Pedro Lima | pedro@mail.com | Furadeira Bosch | Ferramentas | Regular | Sala de Oficina | F1 | Marcos Dias | 2026-11-10 |
+| id_usuario | id_item | numero_exemplar | instante_retirada | nome_usuario | email_usuario | nome_item | id_categoria | nome_categoria | estado_conservacao | id_local | nome_local | id_funcionario | nome_funcionario | data_prevista_devolucao |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| U1 | I1 | E1 | 2026-11-02 09:00 | Ana Souza | ana@mail.com | Furadeira Bosch | C1 | Ferramentas | Bom | L1 | Sala de Oficina | F1 | Marcos Dias | 2026-11-09 |
+| U1 | I2 | E1 | 2026-11-02 09:00 | Ana Souza | ana@mail.com | Banco de Dados - Elmasri | C2 | Livros | Bom | L2 | Sala de Biblioteca | F1 | Marcos Dias | 2026-11-09 |
+| U2 | I1 | E2 | 2026-11-03 10:00 | Pedro Lima | pedro@mail.com | Furadeira Bosch | C1 | Ferramentas | Regular | L1 | Sala de Oficina | F1 | Marcos Dias | 2026-11-10 |
 
-Agora todo atributo é atômico, então a tabela está na 1FN. Mas os problemas de redundância aparecem claramente: o nome e o email de Ana Souza se repetem nas duas linhas em que ela aparece, e o nome e a categoria da Furadeira Bosch se repetem nas duas linhas em que ela é emprestada, para usuários diferentes.
+Agora todo atributo é atômico, então a tabela está na 1FN. Entretanto, os problemas de redundância aparecem claramente: o nome e o email de Ana Souza se repetem nas duas linhas em que ela aparece, enquanto o nome e a categoria da Furadeira Bosch se repetem nas linhas em que esse item é emprestado.
 
 Dependências funcionais identificadas:
-- {id_usuario, id_item, numero_exemplar, data_retirada} → id_funcionario, nome_funcionario, data_prevista_devolucao (dependência total, precisa da combinação inteira)
-- id_usuario → nome_usuario, email_usuario (dependência parcial: depende só de uma parte da chave)
-- {id_item, numero_exemplar} → estado_conservacao, nome_local (dependência parcial: depende só de parte da chave)
-- id_item → nome_item, nome_categoria (dependência parcial: depende de uma parte ainda menor da chave)
+
+- `{id_usuario, id_item, numero_exemplar, instante_retirada} → id_funcionario, nome_funcionario, data_prevista_devolucao` (dependência total, precisa da combinação inteira).
+- `id_usuario → nome_usuario, email_usuario` (dependência parcial: depende só de uma parte da chave).
+- `{id_item, numero_exemplar} → estado_conservacao, id_local, nome_local` (dependência parcial: depende só de parte da chave).
+- `id_item → nome_item, id_categoria, nome_categoria` (dependência parcial: depende de uma parte ainda menor da chave).
 
 #### Aplicando a 2FN
 
