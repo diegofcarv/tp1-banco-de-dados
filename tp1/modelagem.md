@@ -324,26 +324,58 @@ Dependências funcionais identificadas:
 
 #### Aplicando a 2FN
 
-As dependências parciais listadas acima violam a 2FN, já que nome_usuario, email_usuario, nome_item, nome_categoria, estado_conservacao e nome_local não dependem da chave completa, só de uma parte dela. Isso gera as mesmas anomalias descritas na Aula 07 para o caso do PEDIDO: anomalia de atualização (mudar o email de Ana exige corrigir todas as linhas em que ela aparece), anomalia de inserção (não é possível cadastrar um usuário ou um item que ainda não tenha nenhum empréstimo) e anomalia de exclusão (remover a última linha de um usuário apaga também o registro de que ele existe).
+As dependências parciais identificadas violam a 2FN, já que alguns atributos não dependem da chave completa, mas apenas de uma parte dela. Isso gera redundâncias e anomalias de atualização, inserção e exclusão.
 
-Para resolver, cada dependência parcial vira uma tabela própria:
+Para resolver, cada dependência parcial é separada em uma tabela própria:
+
 - USUARIO(id_usuario, nome_usuario, email_usuario)
-- ITEM_PARCIAL(id_item, nome_item, nome_categoria)
-- EXEMPLAR_PARCIAL(id_item, numero_exemplar, estado_conservacao, nome_local)
-- EMPRESTIMO_2FN(id_usuario, id_item, numero_exemplar, data_retirada, id_funcionario, nome_funcionario, data_prevista_devolucao)
+- ITEM_PARCIAL(id_item, nome_item, id_categoria, nome_categoria)
+- EXEMPLAR_PARCIAL(id_item, numero_exemplar, estado_conservacao, id_local, nome_local)
+- EMPRESTIMO_2FN(id_usuario, id_item, numero_exemplar, instante_retirada, id_funcionario, nome_funcionario, data_prevista_devolucao)
+
+Nesse ponto, os atributos que dependem apenas de parte da chave composta já foram separados. Entretanto, ainda existem dependências transitivas em algumas das tabelas resultantes, que serão tratadas na etapa seguinte.
 
 #### Aplicando a 3FN
 
-Mesmo depois da 2FN, ainda sobra um problema em duas das tabelas resultantes: nome_categoria depende de id_item, mas só porque id_item determina id_categoria, que por sua vez determina nome_categoria. Ou seja, nome_categoria depende transitivamente de id_item através de id_categoria, não diretamente. O mesmo acontece em EMPRESTIMO_2FN: nome_funcionario depende transitivamente da chave, através de id_funcionario. E nome_local depende transitivamente através de id_local.
+Mesmo depois da 2FN, ainda existem dependências transitivas, ou seja, situações em que um atributo não-chave depende de outro atributo não-chave, em vez de depender diretamente da chave primária.
 
-Isso repete exatamente o problema que a Aula 07 mostra no caso do ITEM_PEDIDO, em que descricao_item dependia de codigo_item, e não diretamente da chave composta. A redundância aqui é do mesmo tipo: o nome de uma categoria se repete em toda linha de todo item daquela categoria, e o nome de um funcionário se repete em toda linha de todo empréstimo que ele registrou.
+Na tabela ITEM_PARCIAL, existe a seguinte dependência:
 
-Para remover essas dependências transitivas, cada atributo que depende de outro atributo não-chave migra para a tabela de origem desse atributo:
-- CATEGORIA(id_categoria, nome_categoria), com ITEM_PARCIAL passando a guardar só id_categoria como chave estrangeira em vez de nome_categoria
-- FUNCIONARIO(id_funcionario, nome), com EMPRESTIMO_2FN passando a guardar só id_funcionario
-- LOCAL(id_local, nome_local), com EXEMPLAR_PARCIAL passando a guardar só id_local
+- id_item → id_categoria → nome_categoria
 
-O resultado final, já em 3FN, é exatamente o conjunto de tabelas USUARIO, ITEM, CATEGORIA, EXEMPLAR, LOCAL e EMPRESTIMO definido na seção 4, com RESERVA e MULTA seguindo o mesmo raciocínio para os demais relacionamentos do modelo. Isso confirma que o esquema relacional proposto já nasceu normalizado, por ter sido derivado diretamente do MER em vez de copiado de uma planilha bruta.
+Isso acontece porque o identificador do item determina sua categoria, enquanto o identificador da categoria determina seu nome. Portanto, nome_categoria depende transitivamente de id_item através de id_categoria.
+
+O mesmo problema aparece em EXEMPLAR_PARCIAL:
+
+- (id_item, numero_exemplar) → id_local → nome_local
+
+Nesse caso, a identificação do exemplar determina o local onde ele está armazenado, enquanto id_local determina o nome desse local.
+
+Por fim, em EMPRESTIMO_2FN, existe outra dependência transitiva:
+
+- (id_usuario, id_item, numero_exemplar, instante_retirada) → id_funcionario → nome_funcionario
+
+O empréstimo identifica o funcionário responsável pelo registro, mas é o identificador do funcionário que determina seu nome.
+
+Para remover essas dependências transitivas, os atributos que dependem de outros atributos não-chave são transferidos para suas respectivas tabelas de origem:
+
+- CATEGORIA(id_categoria, nome_categoria), com ITEM_PARCIAL mantendo apenas id_categoria como chave estrangeira.
+- LOCAL(id_local, nome_local), com EXEMPLAR_PARCIAL mantendo apenas id_local como chave estrangeira.
+- FUNCIONARIO(id_funcionario, nome_funcionario), com EMPRESTIMO_2FN mantendo apenas id_funcionario como chave estrangeira.
+
+Após essa decomposição, as relações resultantes ficam organizadas da seguinte forma:
+
+- USUARIO(id_usuario, nome_usuario, email_usuario)
+- CATEGORIA(id_categoria, nome_categoria)
+- ITEM(id_item, nome_item, id_categoria)
+- LOCAL(id_local, nome_local)
+- EXEMPLAR(id_item, numero_exemplar, estado_conservacao, id_local)
+- FUNCIONARIO(id_funcionario, nome_funcionario)
+- EMPRESTIMO(id_emprestimo, data_retirada, data_prevista_devolucao, id_usuario, id_funcionario, id_item, numero_exemplar)
+
+O esquema final utiliza id_emprestimo como chave primária substituta, conforme a decisão apresentada nas seções anteriores. O atributo instante_retirada foi utilizado apenas como parte da chave candidata da relação hipotética durante a demonstração da normalização, não sendo necessário mantê-lo no esquema definitivo.
+
+Assim, as relações resultantes atendem à 3FN, pois seus atributos não-chave dependem da chave primária, da chave inteira e de nenhum outro atributo não-chave.
 
 ## 6. Amostra de Dados
 
