@@ -4,8 +4,8 @@
  
 - Instituição: Universidade Federal do Cariri
 - Curso: Bacharelado em Engenharia de Software
-- Disciplina: Banco de Dados
-- Professor: Dr. Rafael Will m. de Araújo
+- Disciplina: Banco de Dados (ES0009)
+- Professor: Dr. Rafael Will M. de Araújo
 - Aluno: Diego Ferreira de Carvalho
  
 ## 2. Descrição do Trabalho
